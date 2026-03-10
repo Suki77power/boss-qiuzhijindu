@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BossZhipin Analyzer - 求职反馈分析</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <!-- 头部 -->
+    <header class="header">
+        <div class="container">
+            <h1>BossZhipin Analyzer</h1>
+            <p>求职投递数据分析仪表板</p>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- 统计卡片 -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon blue">📮</div>
+                    <div>
+                        <div class="stat-title">总投递数</div>
+                        <div class="stat-value" id="total-count">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon green">💬</div>
+                    <div>
+                        <div class="stat-title">回复率</div>
+                        <div class="stat-value" id="reply-rate">-%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon orange">🤝</div>
+                    <div>
+                        <div class="stat-title">面试率</div>
+                        <div class="stat-value" id="interview-rate">-%</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon green">🎉</div>
+                    <div>
+                        <div class="stat-title">录用数</div>
+                        <div class="stat-value" id="offer-count">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 图表区域 -->
+        <div class="chart-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">状态分布</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="status-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">投递趋势 (30天)</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trend-chart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">公司规模回复率</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="company-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 最近投递 -->
+        <div class="table-card">
+            <div class="chart-header">
+                <h3 class="chart-title">最近投递</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>职位</th>
+                        <th>公司</th>
+                        <th>薪资</th>
+                        <th>状态</th>
+                        <th>投递时间</th>
+                    </tr>
+                </thead>
+                <tbody id="applies-table-body">
+                    <tr>
+                        <td colspan="5" class="loading">
+                            <div class="spinner"></div>
+                            加载中...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 脚本 -->
+    <script src="js/api.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
