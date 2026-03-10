@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import API_PREFIX, BASE_DIR
 from .database import db
+from .analyzer import analyzer
 from .models import (
     JobApply, JobApplyCreate, ChatMessage, ChatMessageCreate,
     StatsOverview, ApplyStatus
@@ -111,7 +112,37 @@ async def get_chat_messages(apply_id: int):
 async def get_stats_overview():
     """获取总览统计"""
     try:
-        stats = await db.get_stats_overview()
+        stats = await analyzer.get_overview_stats()
+        return stats
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get(f"{API_PREFIX}/stats/timeline")
+async def get_timeline_stats(days: int = Query(30, ge=7, le=90)):
+    """获取时间线分析"""
+    try:
+        stats = await analyzer.get_timeline_analysis(days)
+        return stats
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get(f"{API_PREFIX}/stats/companies")
+async def get_company_stats():
+    """获取公司维度分析"""
+    try:
+        stats = await analyzer.get_company_analysis()
+        return stats
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.get(f"{API_PREFIX}/stats/salary")
+async def get_salary_stats():
+    """获取薪资维度分析"""
+    try:
+        stats = await analyzer.get_salary_analysis()
         return stats
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
