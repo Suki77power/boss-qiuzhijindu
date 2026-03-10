@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BossZhipin Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 320px;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f5f5f5;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #00b578 0%, #00a060 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin-top: 10px;
+            font-size: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff4d4f;
+        }
+
+        .status-dot.connected {
+            background: #52c41a;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00b578;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #00b578;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #00a060;
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .btn-secondary:hover {
+            background: #f5f5f5;
+        }
+
+        .info {
+            margin-top: 15px;
+            padding: 10px;
+            background: #e6f7ff;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>BossZhipin Analyzer</h1>
+        <p>求职反馈分析助手</p>
+        <div class="status">
+            <span class="status-dot" id="status-dot"></span>
+            <span id="status-text">检查连接中...</span>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="total-count">-</div>
+                <div class="stat-label">总投递</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="reply-rate">-%</div>
+                <div class="stat-label">回复率</div>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-primary" id="btn-sync">立即同步</button>
+            <button class="btn btn-secondary" id="btn-dashboard">查看详情</button>
+        </div>
+
+        <div class="info">
+            提示：打开 boss 直聘沟通页面，数据会自动同步
+        </div>
+    </div>
+
+    <script>
+        // 检查后端连接状态
+        async function checkConnection() {
+            try {
+                const response = await fetch('http://localhost:8765/health');
+                const connected = response.ok;
+
+                const dot = document.getElementById('status-dot');
+                const text = document.getElementById('status-text');
+
+                if (connected) {
+                    dot.classList.add('connected');
+                    text.textContent = '已连接';
+                    loadStats();
+                } else {
+                    dot.classList.remove('connected');
+                    text.textContent = '未连接';
+                }
+            } catch (error) {
+                document.getElementById('status-dot').classList.remove('connected');
+                document.getElementById('status-text').textContent = '服务未启动';
+            }
+        }
+
+        // 加载统计数据
+        async function loadStats() {
+            try {
+                const response = await fetch('http://localhost:8765/api/v1/stats/overview');
+                const data = await response.json();
+
+                document.getElementById('total-count').textContent = data.total_applies;
+                document.getElementById('reply-rate').textContent =
+                    (data.reply_rate * 100).toFixed(1) + '%';
+            } catch (error) {
+                console.error('加载统计失败:', error);
+            }
+        }
+
+        // 同步按钮
+        document.getElementById('btn-sync').addEventListener('click', () => {
+            // 向当前标签页发送同步消息
+            chrome.tabs.query({active: true, currentWindow: true}, (tabs) => {
+                if (tabs[0] && tabs[0].url.includes('zhipin.com')) {
+                    chrome.tabs.sendMessage(tabs[0].id, {action: 'sync'});
+                } else {
+                    alert('请先打开 boss 直聘沟通页面');
+                }
+            });
+        });
+
+        // 仪表板按钮
+        document.getElementById('btn-dashboard').addEventListener('click', () => {
+            chrome.tabs.create({url: 'http://localhost:8765/dashboard/'});
+        });
+
+        // 初始化
+        checkConnection();
+    </script>
+</body>
+</html>

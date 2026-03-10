@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "BossZhipin Analyzer",
+  "version": "1.0.0",
+  "description": "自动捕获和分析 boss 直聘投递数据",
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.zhipin.com/*",
+    "http://localhost:8765/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.zhipin.com/web/geek/chat*"
+      ],
+      "js": [
+        "extractor.js",
+        "api-client.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BossZhipin Analyzer"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
