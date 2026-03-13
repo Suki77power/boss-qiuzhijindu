@@ -114,3 +114,9 @@ class StatsOverview(BaseModel):
     reply_rate: float
     interview_rate: float
     offer_rate: float
+
+
+class JobApplyUpdate(BaseModel):
+    """投递记录更新模型"""
+    status: Optional[ApplyStatus] = Field(None, description="投递状态")
+    apply_time: Optional[str] = Field(None, description="投递时间")

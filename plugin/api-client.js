@@ -4,7 +4,7 @@
  */
 
 const APIClient = {
-    BASE_URL: 'http://localhost:8765/api/v1',
+    BASE_URL: 'http://localhost:8000/api/v1',
 
     /**
      * 发送投递数据到后端
@@ -67,7 +67,7 @@ const APIClient = {
      */
     async checkHealth() {
         try {
-            const response = await fetch('http://localhost:8765/health', {
+            const response = await fetch('http://localhost:8000/health', {
                 method: 'GET',
                 timeout: 3000
             });

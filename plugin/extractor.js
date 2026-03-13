@@ -9,205 +9,138 @@ const Extractor = {
      */
     extractChatList() {
         const items = [];
-        const chatItems = document.querySelectorAll('.chat-item');
 
-        chatItems.forEach(item => {
-            try {
-                const apply = this.extractChatItem(item);
-                if (apply) {
-                    items.push(apply);
-                }
-            } catch (e) {
-                console.error('提取单个项目失败:', e);
-            }
-        });
+        // 从右侧详情区域提取
+        const detailInfo = this.extractFromDetail();
+        if (detailInfo) {
+            items.push(detailInfo);
+        }
 
         return items;
     },
 
     /**
-     * 提取单个沟通项目
+     * 从右侧详情区域提取职位信息
      */
-    extractChatItem(item) {
-        // 职位名称
-        const jobTitleEl = item.querySelector('.job-name, .title-text');
-        if (!jobTitleEl) return null;
+    extractFromDetail() {
+        const detailContainer = document.querySelector('.chat-position-content, .position-content');
+        if (!detailContainer) {
+            console.log('[Extractor] 未找到右侧详情区域');
+            return null;
+        }
+
+        const jobTitleEl = detailContainer.querySelector('.position-name');
+        if (!jobTitleEl) {
+            console.log('[Extractor] 未找到职位名称');
+            return null;
+        }
 
         const jobTitle = jobTitleEl.textContent.trim();
+        console.log('[Extractor] 提取职位:', jobTitle);
 
-        // 公司名称
-        const companyEl = item.querySelector('.company-name, .sub-title');
-        const companyName = companyEl ? companyEl.textContent.trim() : '';
-
-        // 薪资
-        const salaryEl = item.querySelector('.salary');
+        // 提取薪资
+        const salaryEl = detailContainer.querySelector('.salary');
         const salaryRange = salaryEl ? salaryEl.textContent.trim() : '';
 
-        // 解析薪资范围
-        const { salaryMin, salaryMax } = this.parseSalary(salaryRange);
+        // 提取城市
+        const cityEl = detailContainer.querySelector('.city');
+        const city = cityEl ? cityEl.textContent.trim() : '';
 
-        // 地点
-        const locationEl = item.querySelector('.location');
-        const location = locationEl ? locationEl.textContent.trim() : '';
+        // 从右侧提取公司和HR信息
+        const userInfoEl = document.querySelector('.user-info .base-info');
+        let companyName = '';
+        let hrName = '';
+        let hrTitle = '';
 
-        // 状态
-        const statusEl = item.querySelector('.status, .badge');
-        const statusText = statusEl ? statusEl.textContent.trim() : '';
-        const status = this.parseStatus(statusText);
+        if (userInfoEl) {
+            // 提取HR姓名
+            const nameEl = userInfoEl.querySelector('.name-text');
+            hrName = nameEl ? nameEl.textContent.trim() : '';
 
-        // HR 信息
-        const hrEl = item.querySelector('.hr-name, .name');
-        const hrName = hrEl ? hrEl.textContent.trim() : '';
+            // 提取HR职位
+            const titleEl = userInfoEl.querySelector('.base-title');
+            hrTitle = titleEl ? titleEl.textContent.trim() : '';
 
-        // 时间
-        const timeEl = item.querySelector('.time');
-        const timeText = timeEl ? timeEl.textContent.trim() : '';
-        const applyTime = this.parseTime(timeText);
+            // 提取公司名称（第二个span，在i.vline之后）
+            const spans = userInfoEl.querySelectorAll('span');
+            for (let i = 0; i < spans.length; i++) {
+                const span = spans[i];
+                // 跳过HR姓名和职位标签
+                if (span.classList.contains('name-text') || span.classList.contains('base-title')) {
+                    continue;
+                }
+                // 检查这个span后面是否有i.vline，或者前面有i.vline
+                const prevVline = span.previousElementSibling;
+                if (prevVline && prevVline.tagName.toLowerCase() === 'i' && prevVline.classList.contains('vline')) {
+                    companyName = span.textContent.trim();
+                    break;
+                }
+            }
+            // 如果上面的方法没找到，尝试另一种方式：找所有非特殊class的span
+            if (!companyName) {
+                for (let i = 0; i < spans.length; i++) {
+                    const span = spans[i];
+                    if (!span.classList.contains('name-text') && !span.classList.contains('base-title')) {
+                        const text = span.textContent.trim();
+                        if (text && text !== hrName && text !== hrTitle) {
+                            companyName = text;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
 
         return {
             job_title: jobTitle,
+            salary_range: salaryRange,
+            salary_min: this.parseSalary(salaryRange).salaryMin,
+            salary_max: this.parseSalary(salaryRange).salaryMax,
+            location: city,
+            status: 'applied',
+            apply_time: new Date().toISOString(),
             company: {
                 name: companyName
             },
             hr: {
-                name: hrName
-            },
-            salary_range: salaryRange,
-            salary_min: salaryMin,
-            salary_max: salaryMax,
-            location: location,
-            status: status,
-            apply_time: applyTime.toISOString()
+                name: hrName,
+                title: hrTitle
+            }
         };
     },
 
     /**
+     * 从左侧获取当前选中的聊天信息（已废弃，返回null）
+     */
+    extractActiveChatInfo() {
+        return null;
+    },
+
+    /**
+     * 从左侧列表项提取信息（已废弃，返回null）
+     */
+    extractChatItem(item) {
+        return null;
+    },
+
+    /**
      * 解析薪资字符串
-     * 支持格式: "15-25K", "20K-35K", "25K", "面议"
      */
     parseSalary(salaryStr) {
-        if (!salaryStr || salaryStr.includes('面议')) {
-            return { salaryMin: null, salaryMax: null };
-        }
+        if (!salaryStr) return { salaryMin: null, salaryMax: null };
 
-        // 提取数字
         const matches = salaryStr.match(/(\d+)[^\d]*(\d*)/);
-        if (!matches) {
-            return { salaryMin: null, salaryMax: null };
-        }
+        if (!matches) return { salaryMin: null, salaryMax: null };
 
         let min = parseInt(matches[1]);
         let max = matches[2] ? parseInt(matches[2]) : min;
 
-        // 如果是 K 单位，转换为数值
         if (salaryStr.includes('K') || salaryStr.includes('k')) {
             min *= 1000;
             max *= 1000;
         }
 
         return { salaryMin: min, salaryMax: max };
-    },
-
-    /**
-     * 解析状态文本
-     */
-    parseStatus(statusText) {
-        const statusMap = {
-            '已投递': 'applied',
-            '对方已读': 'read',
-            '已读': 'read',
-            'HR回复': 'replied',
-            '已回复': 'replied',
-            '约面试': 'interview_invited',
-            '面试': 'interview_invited',
-            '不合适': 'rejected',
-            '录用': 'offer',
-            'Offer': 'offer'
-        };
-
-        for (const [key, value] of Object.entries(statusMap)) {
-            if (statusText.includes(key)) {
-                return value;
-            }
-        }
-
-        return 'applied';
-    },
-
-    /**
-     * 解析时间文本
-     */
-    parseTime(timeText) {
-        const now = new Date();
-
-        if (!timeText) {
-            return now;
-        }
-
-        // "今天 10:30"
-        if (timeText.includes('今天')) {
-            const timeMatch = timeText.match(/(\d{1,2}):(\d{2})/);
-            if (timeMatch) {
-                now.setHours(parseInt(timeMatch[1]), parseInt(timeMatch[2]));
-                return now;
-            }
-        }
-
-        // "昨天"
-        if (timeText.includes('昨天')) {
-            now.setDate(now.getDate() - 1);
-            return now;
-        }
-
-        // "03-10"
-        const dateMatch = timeText.match(/(\d{2})-(\d{2})/);
-        if (dateMatch) {
-            const month = parseInt(dateMatch[1]) - 1;
-            const day = parseInt(dateMatch[2]);
-            now.setMonth(month, day);
-            return now;
-        }
-
-        return now;
-    },
-
-    /**
-     * 提取公司详情（在详情页）
-     */
-    extractCompanyDetail() {
-        const scaleEl = document.querySelector('.company-scale, .scale');
-        const industryEl = document.querySelector('.company-industry, .industry');
-        const stageEl = document.querySelector('.company-stage, .finance-stage');
-
-        return {
-            scale: scaleEl ? scaleEl.textContent.trim() : '',
-            industry: industryEl ? industryEl.textContent.trim() : '',
-            finance_stage: stageEl ? stageEl.textContent.trim() : ''
-        };
-    },
-
-    /**
-     * 提取聊天记录
-     */
-    extractChatMessages() {
-        const messages = [];
-        const messageEls = document.querySelectorAll('.message-item, .chat-message');
-
-        messageEls.forEach(el => {
-            const isMe = el.classList.contains('me') || el.classList.contains('self');
-            const contentEl = el.querySelector('.content, .text');
-            const timeEl = el.querySelector('.time');
-
-            if (contentEl) {
-                messages.push({
-                    content: contentEl.textContent.trim(),
-                    sender_type: isMe ? 'me' : 'hr',
-                    sent_time: timeEl ? timeEl.textContent.trim() : new Date().toISOString()
-                });
-            }
-        });
-
-        return messages;
     }
 };
 

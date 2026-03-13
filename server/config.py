@@ -13,7 +13,7 @@ DATABASE_PATH = DATA_DIR / "bosszhipin.db"
 
 # API 配置
 API_HOST = "127.0.0.1"
-API_PORT = 8765
+API_PORT = 8000
 API_PREFIX = "/api/v1"
 
 # 确保目录存在

@@ -24,7 +24,7 @@ pip install -r requirements.txt
 python -m server.main
 ```
 
-服务将在 http://localhost:8765 启动
+服务将在 http://localhost:8000 启动
 
 ### 3. 安装浏览器插件
 
@@ -48,7 +48,7 @@ python -m server.cli --help
 
 ### 5. 打开 Web 仪表板
 
-访问 http://localhost:8765/dashboard/
+访问 http://localhost:8000/dashboard/
 
 ## API 接口
 

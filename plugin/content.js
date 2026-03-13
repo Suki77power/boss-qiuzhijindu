@@ -6,50 +6,58 @@
 (function() {
     'use strict';
 
+    // 防止重复初始化
+    if (window.bossZhipinAnalyzerInitialized) {
+        return;
+    }
+    window.bossZhipinAnalyzerInitialized = true;
+
     console.log('[BossZhipin Analyzer] 插件已加载');
 
-    let lastData = null;
-    let syncInterval = null;
+    let isSyncing = false;
+    let lastSyncTime = 0;
 
     /**
      * 同步数据到后端
      */
-    async function syncData() {
+    async function syncData(source = 'auto') {
+        // 防止并发同步（最短间隔 3 秒）
+        const now = Date.now();
+        if (isSyncing || (now - lastSyncTime) < 3000) {
+            return;
+        }
+        isSyncing = true;
+        lastSyncTime = now;
+
         try {
-            // 检查后端是否可用
             const isHealthy = await APIClient.checkHealth();
             if (!isHealthy) {
                 console.warn('[BossZhipin Analyzer] 后端服务未启动');
                 return;
             }
 
-            // 提取数据
+            // 优先从右侧详情提取（如果用户正在查看某个职位）
             const applies = Extractor.extractChatList();
+            console.log(`[BossZhipin Analyzer] ${source} 提取到 ${applies.length} 条记录`);
 
             if (applies.length === 0) {
                 return;
             }
 
-            // 检查数据是否有变化
-            const currentData = JSON.stringify(applies);
-            if (currentData === lastData) {
-                return; // 数据未变化
-            }
-
-            console.log(`[BossZhipin Analyzer] 发现 ${applies.length} 条投递记录`);
-
             // 发送到后端
             const results = await APIClient.sendApplies(applies);
             console.log(`[BossZhipin Analyzer] 成功同步 ${results.length} 条记录`);
 
-            // 更新最后数据
-            lastData = currentData;
-
-            // 显示提示
-            showNotification(`已同步 ${results.length} 条投递记录`);
+            if (results.length > 0) {
+                showNotification(`已同步 ${results.length} 条投递记录`);
+            }
 
         } catch (error) {
             console.error('[BossZhipin Analyzer] 同步失败:', error);
+        } finally {
+            setTimeout(() => {
+                isSyncing = false;
+            }, 1000);
         }
     }
 
@@ -57,7 +65,6 @@
      * 显示通知
      */
     function showNotification(message) {
-        // 检查是否已有通知元素
         let notif = document.getElementById('boss-analyzer-notif');
 
         if (!notif) {
@@ -74,7 +81,6 @@
                 font-size: 14px;
                 z-index: 999999;
                 box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-                transition: opacity 0.3s;
             `;
             document.body.appendChild(notif);
         }
@@ -82,10 +88,29 @@
         notif.textContent = message;
         notif.style.opacity = '1';
 
-        // 3秒后隐藏
         setTimeout(() => {
             notif.style.opacity = '0';
         }, 3000);
+    }
+
+    /**
+     * 监听点击事件（当用户点击左侧列表项时）
+     */
+    function setupClickListener() {
+        const chatList = document.querySelector('.user-list, .chat-list, .friend-list');
+        if (!chatList) {
+            console.log('[BossZhipin Analyzer] 未找到聊天列表');
+            return;
+        }
+
+        chatList.addEventListener('click', (e) => {
+            // 延迟等待右侧详情加载
+            setTimeout(() => {
+                syncData('click');
+            }, 1000);
+        });
+
+        console.log('[BossZhipin Analyzer] 已设置点击监听');
     }
 
     /**
@@ -94,32 +119,11 @@
     function init() {
         console.log('[BossZhipin Analyzer] 初始化...');
 
-        // 立即同步一次
-        syncData();
-
-        // 定期同步（每30秒）
-        syncInterval = setInterval(syncData, 30000);
-
-        // 监听页面变化（使用 MutationObserver）
-        const observer = new MutationObserver((mutations) => {
-            // 检查是否有新的聊天项
-            const hasNewItems = mutations.some(mutation => {
-                return Array.from(mutation.addedNodes).some(node => {
-                    return node.classList && node.classList.contains('chat-item');
-                });
-            });
-
-            if (hasNewItems) {
-                console.log('[BossZhipin Analyzer] 检测到新数据，准备同步');
-                // 延迟同步，等待数据渲染完成
-                setTimeout(syncData, 1000);
-            }
-        });
-
-        observer.observe(document.body, {
-            childList: true,
-            subtree: true
-        });
+        // 延迟 2 秒等页面完全加载
+        setTimeout(() => {
+            syncData('init');
+            setupClickListener();
+        }, 2000);
 
         console.log('[BossZhipin Analyzer] 初始化完成');
     }
@@ -131,20 +135,13 @@
         init();
     }
 
-    // 页面卸载时清理
-    window.addEventListener('beforeunload', () => {
-        if (syncInterval) {
-            clearInterval(syncInterval);
-        }
-    });
-
     // 监听来自 popup 的消息
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (request.action === 'sync') {
-            syncData().then(() => {
+            syncData('manual').then(() => {
                 sendResponse({success: true});
             });
-            return true; // 保持消息通道开放
+            return true;
         }
     });
 })();

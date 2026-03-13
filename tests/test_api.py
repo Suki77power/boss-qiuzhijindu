@@ -1,14 +1,19 @@
 """API 测试"""
 import pytest
+import pytest_asyncio
 from datetime import datetime
 from httpx import AsyncClient, ASGITransport
 from server.main import app
 from server.models import ApplyStatus
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def client():
     """创建测试客户端"""
+    # 确保数据库已初始化
+    from server.database import db
+    await db.init()
+
     async with AsyncClient(
         transport=ASGITransport(app=app),
         base_url="http://test"

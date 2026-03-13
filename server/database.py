@@ -174,15 +174,48 @@ class Database:
                 hr = await self.get_or_create_hr(apply.hr)
                 hr_id = hr.id
 
-            # 检查是否已存在相同投递
+            # 检查是否已存在相同投递（通过 boss_job_id 或 职位+公司+HR 组合）
+            existing = None
+
             if apply.boss_job_id:
                 cursor = await db.execute(
                     "SELECT id FROM job_applies WHERE boss_job_id = ?",
                     (apply.boss_job_id,)
                 )
                 existing = await cursor.fetchone()
-                if existing:
-                    # 更新状态
+
+            # 如果没有 boss_job_id 或没找到，通过组合条件查找
+            if not existing and apply.company and apply.company.name:
+                cursor = await db.execute(
+                    """SELECT ja.id FROM job_applies ja
+                       LEFT JOIN companies c ON ja.company_id = c.id
+                       LEFT JOIN hrs h ON ja.hr_id = h.id
+                       WHERE ja.job_title = ? AND c.name = ?
+                       AND (ja.apply_time > datetime('now', '-1 day')
+                            OR ja.created_at > datetime('now', '-1 day'))""",
+                    (apply.job_title, apply.company.name)
+                )
+                existing = await cursor.fetchone()
+
+            if existing:
+                # 只更新状态（如果新状态更靠后）
+                cursor = await db.execute(
+                    "SELECT status FROM job_applies WHERE id = ?",
+                    (existing['id'],)
+                )
+                current_status = (await cursor.fetchone())['status']
+
+                # 状态优先级：applied < read < replied < interview_invited < offer
+                status_priority = {
+                    'applied': 1, 'read': 2, 'replied': 3,
+                    'interview_invited': 4, 'interview_completed': 5,
+                    'offer': 6, 'rejected': 5, 'no_response': 0
+                }
+
+                new_priority = status_priority.get(apply.status, 0)
+                old_priority = status_priority.get(current_status, 0)
+
+                if new_priority > old_priority:
                     await db.execute(
                         """UPDATE job_applies
                            SET status = ?, updated_at = ?
@@ -191,13 +224,8 @@ class Database:
                     )
                     await db.commit()
 
-                    # 返回更新后的记录
-                    cursor = await db.execute(
-                        "SELECT * FROM job_applies WHERE id = ?",
-                        (existing['id'],)
-                    )
-                    row = await cursor.fetchone()
-                    return JobApply(**dict(row))
+                # 返回更新后的记录（包含company和hr信息）
+                return await self.get_apply(existing['id'])
 
             # 创建新记录
             cursor = await db.execute(
@@ -288,6 +316,39 @@ class Database:
                    WHERE id = ?""",
                 (status, datetime.now(), apply_id)
             )
+            await db.commit()
+            return await self.get_apply(apply_id)
+
+    async def update_apply(
+        self,
+        apply_id: int,
+        status: Optional[ApplyStatus] = None,
+        apply_time: Optional[datetime] = None
+    ) -> Optional[JobApply]:
+        """更新投递记录（支持状态和时间）"""
+        async with self.get_db() as db:
+            updates = []
+            params = []
+
+            if status is not None:
+                updates.append("status = ?")
+                params.append(status)
+            if apply_time is not None:
+                updates.append("apply_time = ?")
+                params.append(apply_time)
+
+            if not updates:
+                return await self.get_apply(apply_id)
+
+            updates.append("updated_at = ?")
+            params.append(datetime.now())
+            params.append(apply_id)
+
+            query = f"""UPDATE job_applies
+                       SET {', '.join(updates)}
+                       WHERE id = ?"""
+
+            await db.execute(query, params)
             await db.commit()
             return await self.get_apply(apply_id)
 

@@ -39,5 +39,13 @@ const API = {
     // 聊天记录
     getChatMessages(applyId) {
         return this.request(`/chat-messages/${applyId}`);
+    },
+
+    // 更新投递记录
+    updateApply(id, data) {
+        return this.request(`/applies/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify(data)
+        });
     }
 };

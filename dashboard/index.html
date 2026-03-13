@@ -3,123 +3,204 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>BossZhipin Analyzer - 求职反馈分析</title>
+    <title>社招顺顺顺 - 求职投递管理</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 </head>
 <body>
+    <!-- 背景装饰 -->
+    <div class="bg-gradient"></div>
+    <div class="bg-pattern"></div>
+
     <!-- 头部 -->
     <header class="header">
         <div class="container">
-            <h1>BossZhipin Analyzer</h1>
-            <p>求职投递数据分析仪表板</p>
+            <div class="header-content">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+                        </svg>
+                    </div>
+                    <div class="logo-text">
+                        <h1>社招顺顺顺</h1>
+                        <span class="tagline">Job Hunt Tracker</span>
+                    </div>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" id="header-total">0</span>
+                        <span class="stat-label">投递记录</span>
+                    </div>
+                </div>
+            </div>
         </div>
     </header>
 
-    <div class="container">
-        <!-- 统计卡片 -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-header">
-                    <div class="stat-icon blue">📮</div>
-                    <div>
-                        <div class="stat-title">总投递数</div>
-                        <div class="stat-value" id="total-count">-</div>
+    <main class="main">
+        <div class="container">
+            <!-- 筛选区域 -->
+            <section class="filter-section">
+                <div class="filter-toggle" onclick="App.toggleFilter()">
+                    <svg class="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                    </svg>
+                    <span>筛选条件</span>
+                    <svg class="chevron" id="filter-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="6 9 12 15 18 9"/>
+                    </svg>
+                </div>
+                <div class="filter-panel" id="filter-panel">
+                    <div class="filter-grid">
+                        <div class="filter-group">
+                            <label class="filter-label">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"/>
+                                    <path d="M12 6v6l4 2"/>
+                                </svg>
+                                投递状态
+                            </label>
+                            <div class="status-filters">
+                                <button class="status-chip active" data-status="" onclick="App.setStatusFilter(this, '')">全部</button>
+                                <button class="status-chip" data-status="applied" onclick="App.setStatusFilter(this, 'applied')">已投递</button>
+                                <button class="status-chip" data-status="read" onclick="App.setStatusFilter(this, 'read')">已读</button>
+                                <button class="status-chip" data-status="replied" onclick="App.setStatusFilter(this, 'replied')">已回复</button>
+                                <button class="status-chip" data-status="interview_invited" onclick="App.setStatusFilter(this, 'interview_invited')">约面试</button>
+                                <button class="status-chip" data-status="interview_completed" onclick="App.setStatusFilter(this, 'interview_completed')">已面试</button>
+                                <button class="status-chip" data-status="offer" onclick="App.setStatusFilter(this, 'offer')">录用</button>
+                                <button class="status-chip" data-status="rejected" onclick="App.setStatusFilter(this, 'rejected')">不合适</button>
+                            </div>
+                        </div>
+                        <div class="filter-row">
+                            <div class="filter-group flex-2">
+                                <label class="filter-label">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                                    </svg>
+                                    公司名称
+                                </label>
+                                <input type="text" id="filter-company" class="filter-input" placeholder="搜索公司...">
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="12" y1="1" x2="12" y2="23"/>
+                                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                                    </svg>
+                                    最低薪资 (K)
+                                </label>
+                                <input type="number" id="filter-salary-min" class="filter-input" placeholder="不限">
+                            </div>
+                            <div class="filter-group">
+                                <label class="filter-label">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <line x1="12" y1="1" x2="12" y2="23"/>
+                                        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                                    </svg>
+                                    最高薪资 (K)
+                                </label>
+                                <input type="number" id="filter-salary-max" class="filter-input" placeholder="不限">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-primary" onclick="App.applyFilters()">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+                            </svg>
+                            应用筛选
+                        </button>
+                        <button class="btn btn-text" onclick="App.resetFilters()">重置</button>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <div class="stat-card">
-                <div class="stat-header">
-                    <div class="stat-icon green">💬</div>
-                    <div>
-                        <div class="stat-title">回复率</div>
-                        <div class="stat-value" id="reply-rate">-%</div>
+            <!-- 数据表格 -->
+            <section class="data-section">
+                <div class="table-card">
+                    <div class="table-header">
+                        <h2 class="section-title">
+                            <span class="title-icon">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="16" y1="13" x2="8" y2="13"/>
+                                    <line x1="16" y1="17" x2="8" y2="17"/>
+                                    <polyline points="10 9 9 9 8 9"/>
+                                </svg>
+                            </span>
+                            投递记录
+                            <span class="record-count" id="total-count">0 条</span>
+                        </h2>
+                        <div class="table-actions">
+                            <button class="btn btn-icon" onclick="App.refreshData()" title="刷新">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="23 4 23 10 17 10"/>
+                                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th class="col-job">岗位名称</th>
+                                    <th class="col-company">公司</th>
+                                    <th class="col-hr">HR</th>
+                                    <th class="col-salary">薪资</th>
+                                    <th class="col-status">状态</th>
+                                    <th class="col-date">投递时间</th>
+                                    <th class="col-action">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="applies-table-body">
+                                <tr class="loading-row">
+                                    <td colspan="7">
+                                        <div class="loading-state">
+                                            <div class="spinner"></div>
+                                            <span>加载中...</span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <!-- 分页 -->
+                    <div class="pagination-wrapper">
+                        <div id="pagination" class="pagination">
+                            <!-- 分页按钮由 JS 生成 -->
+                        </div>
                     </div>
                 </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-header">
-                    <div class="stat-icon orange">🤝</div>
-                    <div>
-                        <div class="stat-title">面试率</div>
-                        <div class="stat-value" id="interview-rate">-%</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="stat-header">
-                    <div class="stat-icon green">🎉</div>
-                    <div>
-                        <div class="stat-title">录用数</div>
-                        <div class="stat-value" id="offer-count">-</div>
-                    </div>
-                </div>
-            </div>
+            </section>
         </div>
+    </main>
 
-        <!-- 图表区域 -->
-        <div class="chart-grid">
-            <div class="chart-card">
-                <div class="chart-header">
-                    <h3 class="chart-title">状态分布</h3>
-                </div>
-                <div class="chart-container">
-                    <canvas id="status-chart"></canvas>
-                </div>
+    <!-- 空状态模板 -->
+    <template id="empty-state-template">
+        <div class="empty-state">
+            <div class="empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M9 11l3 3L22 4"/>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                </svg>
             </div>
-
-            <div class="chart-card">
-                <div class="chart-header">
-                    <h3 class="chart-title">投递趋势 (30天)</h3>
-                </div>
-                <div class="chart-container">
-                    <canvas id="trend-chart"></canvas>
-                </div>
-            </div>
-
-            <div class="chart-card">
-                <div class="chart-header">
-                    <h3 class="chart-title">公司规模回复率</h3>
-                </div>
-                <div class="chart-container">
-                    <canvas id="company-chart"></canvas>
-                </div>
-            </div>
+            <h3>暂无投递记录</h3>
+            <p>快去 Boss 直聘投递简历吧，祝你早日拿到心仪 offer！</p>
         </div>
+    </template>
 
-        <!-- 最近投递 -->
-        <div class="table-card">
-            <div class="chart-header">
-                <h3 class="chart-title">最近投递</h3>
-            </div>
-            <table>
-                <thead>
-                    <tr>
-                        <th>职位</th>
-                        <th>公司</th>
-                        <th>薪资</th>
-                        <th>状态</th>
-                        <th>投递时间</th>
-                    </tr>
-                </thead>
-                <tbody id="applies-table-body">
-                    <tr>
-                        <td colspan="5" class="loading">
-                            <div class="spinner"></div>
-                            加载中...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+    <!-- Toast 提示 -->
+    <div id="toast" class="toast">
+        <span class="toast-icon">✓</span>
+        <span class="toast-message">保存成功</span>
     </div>
 
     <!-- 脚本 -->
     <script src="js/api.js"></script>
-    <script src="js/charts.js"></script>
     <script src="js/app.js"></script>
 </body>
 </html>

@@ -7,11 +7,11 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import API_PREFIX, BASE_DIR
-from .database import db
-from .analyzer import analyzer
-from .models import (
-    JobApply, JobApplyCreate, ChatMessage, ChatMessageCreate,
+from server.config import API_PREFIX, BASE_DIR
+from server.database import db
+from server.analyzer import analyzer
+from server.models import (
+    JobApply, JobApplyCreate, JobApplyUpdate, ChatMessage, ChatMessageCreate,
     StatsOverview, ApplyStatus
 )
 
@@ -83,6 +83,22 @@ async def get_apply(apply_id: int):
 async def update_apply_status(apply_id: int, status: ApplyStatus):
     """更新投递状态"""
     result = await db.update_apply_status(apply_id, status)
+    if not result:
+        raise HTTPException(status_code=404, detail="Apply not found")
+    return result
+
+
+@app.put(f"{API_PREFIX}/applies/{{apply_id}}")
+async def update_apply(apply_id: int, update_data: JobApplyUpdate):
+    """更新投递记录（支持状态和时间）"""
+    from datetime import datetime
+    time_obj = None
+    if update_data.apply_time:
+        try:
+            time_obj = datetime.fromisoformat(update_data.apply_time.replace('Z', '+00:00'))
+        except:
+            pass
+    result = await db.update_apply(apply_id, status=update_data.status, apply_time=time_obj)
     if not result:
         raise HTTPException(status_code=404, detail="Apply not found")
     return result
@@ -168,7 +184,7 @@ if dashboard_path.exists():
 
 if __name__ == "__main__":
     import uvicorn
-    from .config import API_HOST, API_PORT
+    from server.config import API_HOST, API_PORT
 
     uvicorn.run(
         "server.main:app",

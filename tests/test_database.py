@@ -1,5 +1,6 @@
 """数据库测试"""
 import pytest
+import pytest_asyncio
 import asyncio
 from datetime import datetime
 from server.database import Database
@@ -9,26 +10,39 @@ from server.models import (
 )
 
 
-@pytest.fixture
-async def test_db(tmp_path):
-    """创建测试数据库"""
-    db_path = tmp_path / "test.db"
-    database = Database(str(db_path))
+@pytest_asyncio.fixture
+async def test_db():
+    """创建测试数据库（使用项目目录下的临时文件）"""
+    import tempfile
+    import os
+
+    # 在项目目录下创建临时数据库文件
+    test_db_path = os.path.join(os.path.dirname(__file__), "..", "data", "test.db")
+    test_db_path = os.path.abspath(test_db_path)
+
+    # 如果存在则删除旧文件
+    if os.path.exists(test_db_path):
+        os.remove(test_db_path)
+
+    database = Database(test_db_path)
     await database.init()
-    return database
+    yield database
+
+    # 测试完成后清理
+    if os.path.exists(test_db_path):
+        os.remove(test_db_path)
 
 
 @pytest.mark.asyncio
 async def test_init_database(test_db):
     """测试数据库初始化"""
-    db = await test_db
-    assert db is not None
+    assert test_db is not None
 
 
 @pytest.mark.asyncio
 async def test_create_company(test_db):
     """测试创建公司"""
-    db = await test_db
+    db = test_db
 
     company = CompanyCreate(
         name="测试公司",
@@ -46,7 +60,7 @@ async def test_create_company(test_db):
 @pytest.mark.asyncio
 async def test_create_hr(test_db):
     """测试创建HR"""
-    db = await test_db
+    db = test_db
 
     hr = HRCreate(
         name="张HR",
@@ -64,7 +78,7 @@ async def test_create_hr(test_db):
 @pytest.mark.asyncio
 async def test_create_apply(test_db):
     """测试创建投递记录"""
-    db = await test_db
+    db = test_db
 
     apply = JobApplyCreate(
         boss_job_id="test123",
@@ -91,7 +105,7 @@ async def test_create_apply(test_db):
 @pytest.mark.asyncio
 async def test_get_stats_overview(test_db):
     """测试统计查询"""
-    db = await test_db
+    db = test_db
 
     # 创建测试数据
     for i in range(5):
